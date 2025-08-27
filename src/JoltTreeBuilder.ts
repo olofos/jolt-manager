@@ -10,9 +10,9 @@ export class JoltTreeBuilder {
         this.root.insert(element, element);
     }
 
-    build(): JoltTreeDataProvider {
+    build(): JoltTreeItem[] {
         const data = this.root.children?.map((item) => item.build(item.label)) || [];
-        return new JoltTreeDataProvider(data);
+        return data;
     }
 
     static parse(input: string): JoltTreeDataProvider {
@@ -20,7 +20,7 @@ export class JoltTreeBuilder {
         input.split("\n").forEach((element) => {
             builder.insert(element);
         });
-        return builder.build();
+        return new JoltTreeDataProvider(builder.build());
     }
 }
 

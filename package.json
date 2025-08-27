@@ -12,21 +12,67 @@
   "activationEvents": [],
   "main": "./out/extension.js",
   "contributes": {
-    "commands": [],
+    "commands": [
+      {
+        "command": "joltExplorer.refreshEntry",
+        "title": "Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "joltExplorer.item.build",
+        "title": "Build",
+        "icon": "$(play)"
+      },
+      {
+        "command": "joltExplorer.item.buildWithParameters",
+        "title": "Build with parameters"
+      },
+      {
+        "command": "joltExplorer.item.inspect",
+        "title": "Inspect",
+        "icon": "$(preview)"
+      }
+    ],
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "jolt-explorer",
+          "id": "joltExplorer",
           "title": "Jolt Explorer",
-          "icon": "media/dep.png"
+          "icon": "resources/dep.png"
         }
       ]
     },
     "views": {
-      "jolt-explorer": [
+      "joltExplorer": [
         {
           "id": "joltExplorerView",
-          "name": "jolt-explorer"
+          "name": "joltExplorer",
+          "icon": "resources/dep.png"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "joltExplorer.refreshEntry",
+          "when": "view == joltExplorerView",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "joltExplorer.item.build",
+          "when": "view == joltExplorerView && viewItem == joltTreeItemLeaf",
+          "group": "inline"
+        },
+        {
+          "command": "joltExplorer.item.buildWithParameters",
+          "when": "view == joltExplorerView && viewItem == joltTreeItemLeaf"
+        },
+        {
+          "command": "joltExplorer.item.inspect",
+          "when": "view == joltExplorerView && viewItem == joltTreeItemLeaf",
+          "group": "inline"
         }
       ]
     }

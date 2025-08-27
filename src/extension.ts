@@ -16,15 +16,41 @@ const joltListOutput = [
     "www/yyy/vvv",
 ].join("\n");
 
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
-export function activate(context: vscode.ExtensionContext) {
-    // Use the console to output diagnostic information (console.log) and errors (console.error)
-    // This line of code will only be executed once when your extension is activated
-    console.log('Congratulations, your extension "jolt-manager" is now active!');
+const joltLogOutput = [
+    "2025-08-23 22:39:41.377694 [VERBOSE] Jolt version: 0.9.395",
+    "2025-08-23 22:39:41.377864 [VERBOSE] Jolt command: jolt list",
+    "2025-08-23 22:39:41.377913 [VERBOSE] Jolt host: localhost",
+    "2025-08-23 22:39:41.377950 [VERBOSE] Jolt install path: /usr/bin/jolt",
+    "2025-08-23 22:39:41.377984 [VERBOSE] Jolt workdir: /home/user/jolt-test",
+    "2025-08-23 22:39:41.379020 [VERBOSE] Loaded: /home/user/jolt-test/file1.jolt",
+    "2025-08-23 22:39:41.379220 [VERBOSE] Loaded: /home/user/jolt-test/file2.jolt",
+    "2025-08-23 22:39:41.379484 [VERBOSE] Jolt cache path: /home/user/.cache/jolt",
+    "2025-08-23 22:39:41.379648 [  DEBUG] New cache lock file: 1afc7494-8c5b-4a8c-ae57-5c996200ea05",
+    "2025-08-23 22:39:41.380313 [VERBOSE] Cache size is 1.0 KiB (max 1024.0 MiB, 4 artifacts, 0 in use)",
+].join("\n");
 
-    vscode.window.registerTreeDataProvider("joltExplorerView", JoltTreeBuilder.parse(joltListOutput));
+export function activate(context: vscode.ExtensionContext) {
+    const joltTreeProvider = JoltTreeBuilder.parse(joltListOutput);
+    vscode.window.registerTreeDataProvider("joltExplorerView", joltTreeProvider);
+    vscode.commands.registerCommand("joltExplorer.refreshEntry", () => {
+        const builder = new JoltTreeBuilder();
+        const input = joltListOutput.split("\n");
+        [...input.slice(0, 2), ...input.slice(4)].slice().forEach((element) => {
+            builder.insert(element);
+        });
+        joltTreeProvider.refresh(builder.build());
+    });
+    vscode.commands.registerCommand("joltExplorer.item.build", () => {});
+    vscode.commands.registerCommand("joltExplorer.item.buildWithParameters", () => {});
+    vscode.commands.registerCommand("joltExplorer.item.inspect", () => {});
 }
 
-// This method is called when your extension is deactivated
+function parseJoltLog(input: string): string[] {
+    const re = new RegExp("[-.:0-9 ]* \\[VERBOSE\\] Loaded: (.*)");
+    return input.split("\n").reduce((list: string[], element) => {
+        const match = re.exec(element);
+        return match ? [...list, match[1]] : list;
+    }, []);
+}
+
 export function deactivate() {}

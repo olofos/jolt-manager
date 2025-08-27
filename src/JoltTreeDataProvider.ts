@@ -1,7 +1,11 @@
 import * as vscode from "vscode";
 
 export class JoltTreeDataProvider implements vscode.TreeDataProvider<JoltTreeItem> {
-    onDidChangeTreeData?: vscode.Event<JoltTreeItem | null | undefined> | undefined;
+    private _onDidChangeTreeData: vscode.EventEmitter<JoltTreeItem | undefined | null | void> = new vscode.EventEmitter<
+        JoltTreeItem | undefined | null | void
+    >();
+    readonly onDidChangeTreeData: vscode.Event<JoltTreeItem | undefined | null | void> =
+        this._onDidChangeTreeData.event;
 
     data: JoltTreeItem[];
 
@@ -19,6 +23,11 @@ export class JoltTreeDataProvider implements vscode.TreeDataProvider<JoltTreeIte
         }
         return element.children;
     }
+
+    refresh(data: JoltTreeItem[]): void {
+        this.data = data;
+        this._onDidChangeTreeData.fire();
+    }
 }
 
 export class JoltTreeItem extends vscode.TreeItem {
@@ -29,7 +38,9 @@ export class JoltTreeItem extends vscode.TreeItem {
             label,
             children.length > 0 ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None
         );
+        this.id = children.length > 0 ? label + "/" : label;
         this.children = children;
         this.tooltip = tooltip;
+        this.contextValue = children.length === 0 ? "joltTreeItemLeaf" : "joltTreeItemNotLeaf";
     }
 }
