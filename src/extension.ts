@@ -49,48 +49,63 @@ export class JoltTreeBuilder {
     }
 
     build(): JoltTreeDataProvider {
-        const data = this.root.children?.map((item) => item.build()) || [];
+        const data = this.root.children?.map((item) => item.build(item.label)) || [];
         return new JoltTreeDataProvider(data);
     }
 }
 
 class JoltTreeBuilderItem {
     label: string;
-    path: string | undefined;
     children: JoltTreeBuilderItem[];
     constructor(label: string) {
         this.label = label;
-        this.path = undefined;
         this.children = [];
     }
 
-    insert(element: string, path: string) {
-        const index = element.indexOf("/");
-        const childLabel = index === -1 ? element : element.substring(0, index + 1);
-        let childIndex = this.children.findIndex((item) => item.label === childLabel);
-        if (childIndex === -1) {
-            this.children.push(new JoltTreeBuilderItem(childLabel));
-            childIndex = (this.children.length || 1) - 1;
+    #find_or_insert_child(label: string, path: string): JoltTreeBuilderItem {
+        const child = this.children.find((item) => item.label === label);
+        if (child) {
+            return child;
         }
-        const child = this.children[childIndex];
-        if (index > 0) {
-            child.insert(element.substring(index + 1), path);
-        } else {
-            child.path = path;
+
+        this.children.push(new JoltTreeBuilderItem(label));
+        return this.children[this.children.length - 1];
+    }
+
+    static #split_path(label: string): [string, string | undefined] {
+        const index = label.indexOf("/");
+        if (index === -1) {
+            return [label, undefined];
+        }
+        return [label.substring(0, index + 1), label.substring(index + 1)];
+    }
+
+    static #trim_label(label: string): string {
+        return label.endsWith("/") ? label.substring(0, label.length - 1) : label;
+    }
+
+    insert(label: string, path: string) {
+        const [first, rest] = JoltTreeBuilderItem.#split_path(label);
+        const child = this.#find_or_insert_child(first, path);
+        if (rest) {
+            child.insert(rest, path);
         }
     }
 
-    build(): JoltTreeItem {
-        const children = this.children.map((item) => item.build());
-        if (children.length === 1 && children[0].path) {
-            console.log(`${this.label} + ${children[0].label} = ${this.label + children[0].label}`);
-            return new JoltTreeItem(this.label + children[0].label, children[0].path, []);
+    build(path: string): JoltTreeItem {
+        const children = this.children.map((item) => item.build(path + item.label));
+        switch (children.length) {
+            case 0:
+                return new JoltTreeItem(this.label, path, []);
+            case 1:
+                return new JoltTreeItem(this.label + children[0].label, children[0].tooltip, children[0].children);
+            default:
+                return new JoltTreeItem(
+                    JoltTreeBuilderItem.#trim_label(this.label),
+                    JoltTreeBuilderItem.#trim_label(path),
+                    children
+                );
         }
-        return new JoltTreeItem(
-            this.label.endsWith("/") ? this.label.substring(0, this.label.length - 1) : this.label,
-            this.path || "",
-            children
-        );
     }
 }
 
@@ -116,31 +131,15 @@ class JoltTreeDataProvider implements vscode.TreeDataProvider<JoltTreeItem> {
 }
 
 class JoltTreeItem extends vscode.TreeItem {
-    children: JoltTreeItem[] | undefined;
-    path: string;
+    children: JoltTreeItem[];
 
-    constructor(label: string, path: string, children: JoltTreeItem[]) {
+    constructor(label: string, tooltip: string | vscode.MarkdownString | undefined, children: JoltTreeItem[]) {
         super(
             label,
-            children.length > 0 ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.None
+            children.length > 0 ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None
         );
         this.children = children;
-        this.path = path;
-        this.tooltip = path;
-    }
-
-    insertChild(element: string, path: string) {
-        const index = element.indexOf("/");
-        const childLabel = index === -1 ? element : element.substring(0, index + 1);
-        let childIndex = this.children?.findIndex((item) => item.label === childLabel);
-        if (childIndex === undefined || childIndex === -1) {
-            this.children?.push(new JoltTreeItem(childLabel, path, []));
-            childIndex = (this.children?.length || 1) - 1;
-        }
-        const child = this.children?.[childIndex];
-        if (index > 0) {
-            child?.insertChild(element.substring(index + 1), path);
-        }
+        this.tooltip = tooltip;
     }
 }
 
