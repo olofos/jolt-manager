@@ -4,6 +4,7 @@ import * as assert from "assert";
 // as well as import your extension to test it
 import * as vscode from "vscode";
 import * as joltExplorer from "../extension";
+import * as JoltTreeBuilder from "../JoltTreeBuilder";
 
 suite("Extension Test Suite", () => {
     vscode.window.showInformationMessage("Start all tests.");
@@ -26,7 +27,7 @@ suite("Extension Test Suite", () => {
             "www/yyy/zzz",
             "www/yyy/vvv",
         ];
-        const builder = new joltExplorer.JoltTreeBuilder();
+        const builder = new JoltTreeBuilder.JoltTreeBuilder();
         data.forEach((element) => {
             builder.insert(element);
         });
