@@ -68,7 +68,7 @@ class JoltTreeBuilderItem {
             case 0:
                 return new JoltTreeItem(this.label, path, []);
             case 1:
-                return new JoltTreeItem(this.label + children[0].label, children[0].tooltip, children[0].children);
+                return new JoltTreeItem(this.label + children[0].label, children[0].id, children[0].children);
             default:
                 return new JoltTreeItem(
                     JoltTreeBuilderItem.#trim_label(this.label),

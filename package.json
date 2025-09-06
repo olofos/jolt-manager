@@ -14,7 +14,7 @@
   "contributes": {
     "commands": [
       {
-        "command": "joltExplorer.refreshEntry",
+        "command": "joltExplorer.refreshList",
         "title": "Refresh",
         "icon": "$(refresh)"
       },
@@ -54,7 +54,7 @@
     "menus": {
       "view/title": [
         {
-          "command": "joltExplorer.refreshEntry",
+          "command": "joltExplorer.refreshList",
           "when": "view == joltExplorerView",
           "group": "navigation"
         }
@@ -66,13 +66,21 @@
           "group": "inline"
         },
         {
-          "command": "joltExplorer.item.buildWithParameters",
+          "command": "joltExplorer.item.inspect",
+          "when": "view == joltExplorerView && viewItem == joltTreeItemLeaf",
+          "group": "inline"
+        },
+        {
+          "command": "joltExplorer.item.build",
           "when": "view == joltExplorerView && viewItem == joltTreeItemLeaf"
         },
         {
           "command": "joltExplorer.item.inspect",
-          "when": "view == joltExplorerView && viewItem == joltTreeItemLeaf",
-          "group": "inline"
+          "when": "view == joltExplorerView && viewItem == joltTreeItemLeaf"
+        },
+        {
+          "command": "joltExplorer.item.buildWithParameters",
+          "when": "view == joltExplorerView && viewItem == joltTreeItemLeaf"
         }
       ]
     }
@@ -86,14 +94,17 @@
     "test": "vscode-test"
   },
   "devDependencies": {
-    "@types/vscode": "^1.103.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "22.x",
+    "@types/vscode": "^1.103.0",
     "@typescript-eslint/eslint-plugin": "^8.39.0",
     "@typescript-eslint/parser": "^8.39.0",
-    "eslint": "^9.32.0",
-    "typescript": "^5.9.2",
     "@vscode/test-cli": "^0.0.11",
-    "@vscode/test-electron": "^2.5.2"
+    "@vscode/test-electron": "^2.5.2",
+    "eslint": "^9.32.0",
+    "typescript": "^5.9.2"
+  },
+  "dependencies": {
+    "child_process": "^1.0.2"
   }
 }

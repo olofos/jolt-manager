@@ -15,7 +15,7 @@ suite("Extension Test Suite", () => {
     });
 
     test("Test JoltTreeBuilder", () => {
-        const data = [
+        const input = [
             "aaa",
             "aaa/bbb/c1",
             "aaa/bbb/c2",
@@ -28,10 +28,10 @@ suite("Extension Test Suite", () => {
             "www/yyy/vvv",
         ];
         const builder = new JoltTreeBuilder.JoltTreeBuilder();
-        data.forEach((element) => {
+        input.forEach((element) => {
             builder.insert(element);
         });
-        const tree = builder.build();
-        assert.strictEqual(tree.data.length, 4);
+        const data = builder.build();
+        assert.strictEqual(data.length, 4);
     });
 });

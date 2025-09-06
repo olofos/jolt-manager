@@ -33,14 +33,14 @@ export class JoltTreeDataProvider implements vscode.TreeDataProvider<JoltTreeIte
 export class JoltTreeItem extends vscode.TreeItem {
     children: JoltTreeItem[];
 
-    constructor(label: string, tooltip: string | vscode.MarkdownString | undefined, children: JoltTreeItem[]) {
+    constructor(label: string, id: string | undefined, children: JoltTreeItem[]) {
         super(
             label,
             children.length > 0 ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None
         );
-        this.id = children.length > 0 ? label + "/" : label;
+        this.id = children.length > 0 ? id + "/" : id;
         this.children = children;
-        this.tooltip = tooltip;
+        this.tooltip = id;
         this.contextValue = children.length === 0 ? "joltTreeItemLeaf" : "joltTreeItemNotLeaf";
     }
 }
