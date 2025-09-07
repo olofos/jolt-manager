@@ -76,16 +76,21 @@ export function activate(context: vscode.ExtensionContext) {
     const joltTreeProvider = new JoltTreeDataProvider([]);
     vscode.window.registerTreeDataProvider("joltExplorerView", joltTreeProvider);
     vscode.commands.registerCommand("joltExplorer.refreshList", () => {
+        console.warn('Running jolt list');
         jolt.run("list", (error: any, stdout: string, stderr: string) => {
             if (error) {
                 console.error(`exec error: ${error}`);
                 return;
             }
             console.warn(`stderr: ${stderr}`);
+            console.log(`stdout: ${stdout}`);
 
             const builder = new JoltTreeBuilder();
             const input = stdout.split("\n");
-            [...input.slice(0, 2), ...input.slice(4)].slice().forEach((element) => {
+            input.slice().forEach((element) => {
+                if(element.trim() === "") {
+                    return;
+                }
                 builder.insert(element.trim());
             });
             joltTreeProvider.refresh(builder.build());
@@ -93,14 +98,25 @@ export function activate(context: vscode.ExtensionContext) {
     });
 
     vscode.commands.registerCommand("joltExplorer.item.build", (arg) => {
-        // vscode.window.showInformationMessage(`jolt build ${arg.id}`);
-        jolt.run(`build ${arg.id}`, (error: any, stdout: string, stderr: string) => {
-            vscode.window.showInformationMessage(`jolt build ${arg.id}`, { detail: stdout, modal: true });
+        joltTreeProvider.clearStatus();
+        joltTreeProvider.startBuild(arg.id);
+        jolt.run(`build '${arg.id}'`, (error: any, stdout: string, stderr: string) => {
+            if (error) {
+                console.error(`exec error: ${error}`);
+                joltTreeProvider.failBuild(arg.id);
+                vscode.window.showErrorMessage(`jolt build '${arg.id}'`, { detail: `${error}`, modal: true });
+                return;
+            }
+            console.warn(`stderr: ${stderr}`);
+            console.warn(`stdout: ${stdout}`);
+            joltTreeProvider.passBuild(arg.id);
+            
+            vscode.window.showInformationMessage(`jolt build '${arg.id}'`, { detail: stdout, modal: true });
         });
     });
     vscode.commands.registerCommand("joltExplorer.item.buildWithParameters", (arg) => {
-        vscode.window.showInputBox({ title: `Parameters for jolt build ${arg.id}` }).then((parameters) => {
-            vscode.window.showInformationMessage(`jolt build ${arg.id}:${parameters}`);
+        vscode.window.showInputBox({ title: `Parameters for jolt build '${arg.id}'` }).then((parameters) => {
+            vscode.window.showInformationMessage(`jolt build '${arg.id}':${parameters}`);
         });
     });
     vscode.commands.registerCommand("joltExplorer.item.inspect", (arg) => {
