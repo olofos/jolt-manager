@@ -66,12 +66,22 @@ class Jolt {
     jolt: string = JOLT;
     cwd: string | undefined = vscode.workspace.workspaceFolders?.[0].uri.fsPath;
 
-    run(cmd: string, callback: (error: any, stdout: string, stderr: string) => void) {
+    run(cmd: string, callback: (error: any, stdout: string, stderr: string) => void): cp.ChildProcess {
         return cp.exec(`${this.jolt} ${cmd}`, { cwd: this.cwd }, callback);
     }
 }
 
 export function activate(context: vscode.ExtensionContext) {
+    console.log('joltBuildOutputSuccess:');
+    joltBuildOutputSuccess.forEach((line) => console.log(parseJoltBuild(line)));
+
+    console.log('joltBuildOutputError:');
+    joltBuildOutputError.forEach((line) => console.log(parseJoltBuild(line)));
+
+    console.log('joltBuildOutputMissingParameter:');
+    joltBuildOutputMissingParameter.forEach((line) => console.log(parseJoltBuild(line)));
+
+
     const jolt = new Jolt();
     const joltTreeProvider = new JoltTreeDataProvider([]);
     vscode.window.registerTreeDataProvider("joltExplorerView", joltTreeProvider);
@@ -88,7 +98,7 @@ export function activate(context: vscode.ExtensionContext) {
             const builder = new JoltTreeBuilder();
             const input = stdout.split("\n");
             input.slice().forEach((element) => {
-                if(element.trim() === "") {
+                if (element.trim() === "") {
                     return;
                 }
                 builder.insert(element.trim());
@@ -100,18 +110,35 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("joltExplorer.item.build", (arg) => {
         joltTreeProvider.clearStatus();
         joltTreeProvider.startBuild(arg.id);
-        jolt.run(`build '${arg.id}'`, (error: any, stdout: string, stderr: string) => {
-            if (error) {
-                console.error(`exec error: ${error}`);
-                joltTreeProvider.failBuild(arg.id);
-                vscode.window.showErrorMessage(`jolt build '${arg.id}'`, { detail: `${error}`, modal: true });
-                return;
-            }
-            console.warn(`stderr: ${stderr}`);
-            console.warn(`stdout: ${stdout}`);
+
+
+        const proc = cp.spawn(`unbuffer ${jolt.jolt} build "${arg.id}"`, { cwd: jolt.cwd, shell: true });
+        proc.stderr?.on("data", (data) => {
+            console.log(`stderr: ${data}`);
+        });
+        proc.stdout?.on("data", (data) => {
+            console.log(`stdout: ${data.toString()}`);
+        });
+        proc.on('exit', (code) => {
+            console.log(`child process exited with code ${code}`);
             joltTreeProvider.passBuild(arg.id);
-            
-            vscode.window.showInformationMessage(`jolt build '${arg.id}'`, { detail: stdout, modal: true });
+        });
+
+        // const proc = jolt.run(`build '${arg.id}'`, (error: any, stdout: string, stderr: string) => {
+        //     if (error) {
+        //         console.error(`exec error: ${error}`);
+        //         joltTreeProvider.failBuild(arg.id);
+        //         vscode.window.showErrorMessage(`jolt build '${arg.id}'`, { detail: `${error}`, modal: true });
+        //         return;
+        //     }
+        //     console.warn(`stderr: ${stderr}`);
+        //     console.warn(`stdout: ${stdout}`);
+        //     joltTreeProvider.passBuild(arg.id);
+
+        //     vscode.window.showInformationMessage(`jolt build '${arg.id}'`, { detail: stdout, modal: true });
+        // });
+        proc.stdout?.on("data", (data) => {
+            console.log(`stdout: ${data}`);
         });
     });
     vscode.commands.registerCommand("joltExplorer.item.buildWithParameters", (arg) => {
@@ -172,4 +199,86 @@ function parseJoltInspect(input: string) {
     }
 }
 
-export function deactivate() {}
+const joltBuildOutputMissingParameter = [
+    "[   INFO] Started: 2025-09-13 23:00:33",
+    "[   INFO] Building graph: 0.00tasks [00:00]",
+    "[  ERROR] Required parameter 'abc' has not been set (xyz)",
+];
+
+const joltBuildOutputSuccess = [
+    "[   INFO] Started: 2025-09-13 23:00:33",
+    "[   INFO] Download started (abc 927a45da)",
+    "[   INFO] Download started (def:a=1 c5ad3e8b)",
+    "[   INFO] Download finished after 00s (abc 927a45da)",
+    "[   INFO] Download finished after 02s (def:a=1 c5ad3e8b)",
+    "[   INFO] Execution started (xyz 5e7a45da)",
+    "[   INFO] Execution finished after 06s (xyz 5e7a45da)",
+    "[   INFO] Location: /home/user/.cache/jolt/xyz/5e7a45dac39fb3d6350b70c313a0d830d7700490-main",
+    "[   INFO] Ended: 2025-09-13 23:02:07",
+    "[   INFO] Total execution time: 00s",
+    "[   INFO] Ended: 2025-09-13 23:02:07",
+];
+
+const joltBuildOutputError = [
+    "[   INFO] Started: 2025-09-13 23:00:33",
+    "[   INFO] Execution started (xyz 5e7a45da)",
+    "[  ERROR] Execution failed after 05s  (hello:number=2 117b9842)",
+    "[   INFO] Ended: 2025-09-13 23:04:11",
+    "[   INFO] Total execution time: 05s",
+    "[  ERROR] Error: Command failed: false",
+];
+
+
+class JoltBuildResult {
+    action: string;
+    state: string;
+    task: string;
+
+    constructor(action: string, state: string, task: string) {
+        this.action = action;
+        this.state = state;
+        this.task = task;
+    }
+};
+
+class JoltParameterError {
+    task: string;
+    parameter: string;
+
+    constructor(task: string, parameter: string) {
+        this.task = task;
+        this.parameter = parameter;
+    }
+};
+
+function parseJoltBuild(line: string): JoltBuildResult | JoltParameterError | undefined {
+    const re = /^\[ *[A-Z]*\] (Download|Execution) (started|finished|failed) .*\(([^:]+)(:.*)? [0-9a-z]{8}\)$/;
+    const match = re.exec(line);
+    if (match) {
+        const [_, action, state, task] = match;
+        return new JoltBuildResult(action, state, task);
+    }
+    const reParam = /^\[ *[A-Z]*\] Required parameter '([^']+)' has not been set \(([^:)]+)\)/;
+    const matchParam = reParam.exec(line);
+    if (matchParam) {
+        const [_, task, parameter] = matchParam;
+        return new JoltParameterError(task, parameter);
+    }
+    return undefined;
+}
+
+
+function parseJoltLog(input: string) {
+    const files = [];
+    const re = /^.* Loaded: (.*)$/;
+    for (const line of input.split("\n")) {
+        console.log(line);
+        const match = re.exec(line);
+        if (match) {
+            files.push(match[1]);
+        }
+    }
+    console.log(files);
+}
+
+export function deactivate() { }
